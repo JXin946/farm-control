@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>第5课时：数智规划师——未来蓝图几何综合</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+        }
+        body, html {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            font-family: 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #0f2027 0%, #203a43 50%, #2c5364 100%);
+            color: #fff;
+        }
+        #app-container {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            z-index: 2;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 25px;
+        }
+        header {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 15px 35px;
+            border-radius: 15px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.3);
+        }
+        header h1 {
+            font-size: 28px;
+            color: #00ffcc;
+            text-shadow: 0 0 10px rgba(0, 255, 204, 0.4);
+        }
+        .blueprint-banner {
+            font-size: 18px;
+            font-weight: bold;
+            background: rgba(0, 255, 204, 0.2);
+            border: 1px solid #00ffcc;
+            color: #00ffcc;
+            padding: 5px 20px;
+            border-radius: 20px;
+        }
+        /* 主双栏区域 */
+        .workspace {
+            flex: 1;
+            margin: 20px 0;
+            display: flex;
+            gap: 25px;
+        }
+        /* 左核心：交互式图形沙盘模拟区 */
+        .canvas-panel {
+            flex: 1.2;
+            background: rgba(255, 255, 255, 0.02);
+            border-radius: 20px;
+            padding: 25px;
+            border: 1px solid rgba(255,255,255,0.08);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .panel-title {
+            font-size: 20px;
+            color: #ffcc00;
+            font-weight: bold;
+            align-self: flex-start;
+        }
+        /* 几何图形画板区 */
+        .blueprint-stage {
+            width: 100%;
+            flex: 1;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+        }
+        /* 动态缩放的正方形试验田基地 */
+        #geo-square {
+            width: 300px;
+            height: 300px;
+            border: 3px solid #3498db;
+            background: rgba(52, 152, 219, 0.1);
+            position: relative;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            transition: width 0.2s, height 0.2s;
+            box-shadow: 0 0 20px rgba(52, 152, 219, 0.3);
+        }
+        /* 正方形基地的内切圆形花坛 */
+        #geo-circle {
+            width: 100%;
+            height: 100%;
+            border: 3px solid #2ecc71;
+            border-radius: 50%;
+            background: rgba(46, 204, 113, 0.2);
+            transition: all 0.2s;
+            box-shadow: inset 0 0 15px rgba(46, 204, 113, 0.4);
+        }
+        /* 动态拖拽控制拉杆 */
+        .range-slider-box {
+            width: 90%;
+            background: rgba(255,255,255,0.05);
+            padding: 15px 30px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+        .range-slider-box label { font-size: 18px; color: #f0f0f0; min-width: 150px; }
+        .slider-bar {
+            flex: 1;
+            height: 8px;
+            border-radius: 4px;
+            outline: none;
+            background: #444;
+            -webkit-appearance: none;
+            cursor: pointer;
+        }
+        .slider-bar::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 24px;
+            height: 24px;
+            background: #00ffcc;
+            border-radius: 50%;
+            box-shadow: 0 0 10px #00ffcc;
+        }
+
+        /* 右核心：动态测产与面积百分比大数据看板 */
+        .dashboard-panel {
+            flex: 1;
+            background: rgba(0, 0, 0, 0.25);
+            border-radius: 20px;
+            padding: 25px;
+            border: 1px solid rgba(255,255,255,0.08);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+        .dashboard-title {
+            font-size: 20px;
+            color: #ffcc00;
+            font-weight: bold;
+        }
+        .data-list { margin: 20px 0; }
+        .data-row {
+            background: rgba(255,255,255,0.05);
+            border-radius: 12px;
+            padding: 18px;
+            margin-bottom: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-left: 5px solid #3498db;
+        }
+        .row-info { font-size: 18px; color: #dfdfdf; }
+        .row-val { font-size: 24px; font-weight: bold; font-family: monospace; }
+        
+        /* 面积占比核心突显区 */
+        .ratio-highlight-box {
+            background: rgba(0, 255, 204, 0.1);
+            border: 2px solid #00ffcc;
+            border-radius: 15px;
+            padding: 20px;
+            text-align: center;
+            box-shadow: 0 0 15px rgba(0,255,204,0.2);
+        }
+        .ratio-title { font-size: 18px; color: #ffcc00; margin-bottom: 10px; }
+        .ratio-num { font-size: 42px; font-weight: bold; color: #00ffcc; text-shadow: 0 0 15px rgba(0,255,204,0.5); }
+        
+        footer {
+            text-align: center;
+            font-size: 18px;
+            color: #a0c4ff;
+            background: rgba(0,0,0,0.15);
+            padding: 12px;
+            border-radius: 12px;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="app-container">
+        <header>
+            <h1>📊 呼和数智农场扩建规划 —— 未来蓄水花坛大变算盘</h1>
+            <div class="blueprint-banner">📐 几何与百分数跨界综合</div>
+        </header>
+
+        <div class="workspace">
+            <div class="canvas-panel">
+                <div class="panel-title">📐 规划画布：拉动下方滑块改变正方形边长，观察圆形内部的变化</div>
+                
+                <div class="blueprint-stage">
+                    <div id="geo-square">
+                        <div id="geo-circle"></div>
+                    </div>
+                </div>
+
+                <div class="range-slider-box">
+                    <label id="label-side-length">正方形边长: 10 米</label>
+                    <input type="range" min="10" max="30" value="10" step="1" class="slider-bar" id="side-slider" oninput="updateBlueprint(this.value)">
+                </div>
+            </div>
+
+            <div class="dashboard-panel">
+                <div class="dashboard-title">🖥️ 规划局测产实时数据跟踪器</div>
+                
+                <div class="data-list">
+                    <div class="data-row" style="border-left-color: #3498db;">
+                        <div class="row-info">🟩 正方形基地总面积：</div>
+                        <div class="row-val" id="val-square-area" style="color: #3498db;">100.00 ㎡</div>
+                    </div>
+                    <div class="data-row" style="border-left-color: #2ecc71;">
+                        <div class="row-info">🟢 内切圆形花坛面积 ($\pi \approx 3.14$)：</div>
+                        <div class="row-val" id="val-circle-area" style="color: #2ecc71;">78.50 ㎡</div>
+                    </div>
+                </div>
+
+                <div class="ratio-highlight-box">
+                    <div class="ratio-title">💡 核心数据分析：圆形花坛面积占正方形总面积的百分之几？</div>
+                    <div class="ratio-num" id="val-ratio">78.50 %</div>
+                    <p style="font-size: 14px; color: #aaa; margin-top: 10px; font-weight: normal; line-height: 1.4;">
+                        小管家惊奇发现：无论正方形的边长怎么被拉大或缩小，圆形面积占正方形面积的**百分比始终死死固定在 78.5%**！因为：$\frac{\pi r^2}{(2r)^2} = \frac{\pi r^2}{4r^2} = \frac{\pi}{4} \approx 78.5\%$。
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <footer>低门槛数字资产：支持教师或学生在大屏上随意拖动控制拉杆，数据实时共振，用数学奇迹打破机械公式背诵。</footer>
+    </div>
+
+    <script>
+        const geoSquare = document.getElementById('geo-square');
+        const labelSideLength = document.getElementById('label-side-length');
+        
+        const valSquareArea = document.getElementById('val-square-area');
+        const valCircleArea = document.getElementById('val-circle-area');
+        const valRatio = document.getElementById('val-ratio');
+
+        // 动态响应函数
+        function updateBlueprint(side) {
+            // 1. 更新左侧控制拉杆的文本
+            labelSideLength.innerText = `正方形边长: ${side} 米`;
+
+            // 2. 动态调节左侧3D几何图形的尺寸 (基准300px对应10米，每增加1米尺寸增加30px)
+            const pixelSize = 300 + (side - 10) * 15;
+            geoSquare.style.width = `${pixelSize}px`;
+            geoSquare.style.height = `${pixelSize}px`;
+
+            // 3. 代数端：动态执行算理计算
+            const squareArea = side * side;
+            const radius = side / 2;
+            const circleArea = 3.14 * radius * radius;
+            
+            // 核心比率计算 (保持计算过程的严谨和精确)
+            const ratio = (circleArea / squareArea) * 100;
+
+            // 4. 刷新右侧测产大数据控制面板
+            valSquareArea.innerText = `${squareArea.toFixed(2)} ㎡`;
+            valCircleArea.innerText = `${circleArea.toFixed(2)} ㎡`;
+            valRatio.innerText = `${ratio.toFixed(2)} %`;
+        }
+    </script>
+</body>
+</html>

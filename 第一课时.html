@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>第1课时：呼和数智农场标签初探</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+        }
+        body, html {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            font-family: 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            color: #fff;
+        }
+        /* AR全景背景模拟图层 */
+        #farm-bg {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background-size: cover;
+            background-position: center;
+            opacity: 0.25;
+            z-index: 1;
+            filter: blur(2px);
+        }
+        /* 主容器 */
+        #app-container {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            z-index: 2;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 30px;
+        }
+        /* 顶部大屏标题栏 */
+        header {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 20px 40px;
+            border-radius: 20px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.3);
+        }
+        header h1 {
+            font-size: 32px;
+            color: #00ffcc;
+            text-shadow: 0 0 10px rgba(0, 255, 204, 0.5);
+        }
+        header .score-board {
+            font-size: 24px;
+            font-weight: bold;
+            background: #ffcc00;
+            color: #333;
+            padding: 8px 25px;
+            border-radius: 30px;
+        }
+        /* 气泡雨舞台区 */
+        #stage {
+            flex: 1;
+            position: relative;
+            width: 100%;
+            margin: 20px 0;
+        }
+        /* 动态百分数气泡样式 */
+        .bubble {
+            position: absolute;
+            background: radial-gradient(circle at 30% 30%, rgba(0, 255, 204, 0.8), rgba(0, 150, 255, 0.9));
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 24px;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 10px 25px rgba(0, 255, 204, 0.4), inset -5px -5px 15px rgba(0,0,0,0.3);
+            border: 2px solid #fff;
+            animation: floatUp 8s linear infinite;
+            transition: transform 0.2s;
+        }
+        .bubble:hover {
+            transform: scale(1.1);
+        }
+        @keyframes floatUp {
+            0% { transform: translateY(100vh) scale(0.8); opacity: 0; }
+            10% { opacity: 1; }
+            90% { opacity: 1; }
+            100% { transform: translateY(-10vh) scale(1); opacity: 0; }
+        }
+        /* 弹出模态辨析交互框 */
+        #quiz-modal {
+            display: none;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 600px;
+            background: rgba(15, 32, 67, 0.95);
+            border: 3px solid #00ffcc;
+            border-radius: 25px;
+            padding: 40px;
+            box-shadow: 0 0 50px rgba(0,255,204,0.6);
+            z-index: 10;
+            text-align: center;
+        }
+        #quiz-modal h2 {
+            font-size: 28px;
+            margin-bottom: 20px;
+            color: #fff;
+        }
+        #quiz-context {
+            font-size: 20px;
+            color: #ffcc00;
+            margin-bottom: 30px;
+            line-height: 1.6;
+        }
+        .options-container {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+        .option-btn {
+            background: rgba(255,255,255,0.1);
+            border: 2px solid rgba(255,255,255,0.3);
+            padding: 15px;
+            border-radius: 15px;
+            color: #fff;
+            font-size: 20px;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-align: left;
+            padding-left: 30px;
+        }
+        .option-btn:hover {
+            background: #00ffcc;
+            color: #1e3c72;
+            font-weight: bold;
+            border-color: #fff;
+        }
+        /* 金色礼花及反馈通知 */
+        #feedback-toast {
+            display: none;
+            position: absolute;
+            top: 20%;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #ffcc00;
+            color: #111;
+            padding: 15px 40px;
+            border-radius: 30px;
+            font-size: 26px;
+            font-weight: bold;
+            z-index: 20;
+            box-shadow: 0 0 20px #ffcc00;
+        }
+        /* 底部引导栏 */
+        footer {
+            text-align: center;
+            font-size: 20px;
+            color: #a0c4ff;
+            background: rgba(0,0,0,0.2);
+            padding: 15px;
+            border-radius: 15px;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="farm-bg" style="background-image: url('https://images.unsplash.com/photo-1530595467537-0b5996c41f2d?auto=format&fit=crop&w=1950&q=80');"></div>
+
+    <div id="app-container">
+        <header>
+            <h1>🛸 呼和数智农场大数据控制台 —— 捕捉百分数标签</h1>
+            <div class="score-board">解锁荣誉值: <span id="score">0</span></div>
+        </header>
+
+        <div id="stage"></div>
+
+        <div id="quiz-modal">
+            <h2 id="modal-title">标签破译核心辨析</h2>
+            <p id="quiz-context">正在加载标签数据...</p>
+            <div class="options-container">
+                <button class="option-btn" onclick="checkAnswer(true)">A. 表示部分与整体的倍比关系（不能带单位名称）</button>
+                <button class="option-btn" onclick="checkAnswer(false)">B. 表示某种农副产品的具体重量（可以带“吨”或“千克”）</button>
+            </div>
+        </div>
+
+        <div id="feedback-toast">🌟 破译成功！荣誉值 +10 🌟</div>
+
+        <footer>提示：请数字小管家上台点击大屏幕上漂浮的百分数气泡，进行数理解析大通关！</footer>
+    </div>
+
+    <script>
+        const stage = document.getElementById('stage');
+        const scoreEl = document.getElementById('score');
+        const quizModal = document.getElementById('quiz-modal');
+        const quizContext = document.getElementById('quiz-context');
+        const feedbackToast = document.getElementById('feedback-toast');
+        
+        let score = 0;
+        let currentBubbleData = null;
+
+        // 模拟数智农场各种真实的百分数标签数据
+        const dataLabels = [
+            { text: "78%", context: "智能温室传感器传回数据：'当前土壤湿度为 78%'。这里的 78% 代表什么？" },
+            { text: "45%", context: "无人植保机警报提示：'当前剩余电量为 45%'。这里的 45% 代表什么？" },
+            { text: "12.5%", context: "有机燕麦片成分表标注：'每100克含膳食纤维 12.5%'。这里的 12.5% 代表什么？" },
+            { text: "100%", context: "纯棉工作服吊牌显示：'面料材质 100%棉'。这里的 100% 代表什么？" }
+        ];
+
+        // 动态生成雨点般上升的百分数气泡
+        function createBubble() {
+            if(quizModal.style.display === 'block') return; // 弹窗出现时暂停新生成气泡
+            
+            const bubble = document.createElement('div');
+            bubble.classList.add('bubble');
+            
+            // 随机抽取一个农场数据标签
+            const randomData = dataLabels[Math.floor(Math.random() * dataLabels.length)];
+            bubble.innerText = randomData.text;
+            
+            // 设定随机大小与水平初始位置
+            const size = Math.floor(Math.random() * 40) + 100; // 100px 到 140px
+            bubble.style.width = `${size}px`;
+            bubble.style.height = `${size}px`;
+            bubble.style.left = `${Math.random() * (stage.clientWidth - size)}px`;
+            
+            // 点击交互事件
+            bubble.addEventListener('click', () => {
+                triggerQuiz(randomData, bubble);
+            });
+            
+            stage.appendChild(bubble);
+            
+            // 动画结束后自动销毁，防止耗费内存
+            bubble.addEventListener('animationend', () => {
+                bubble.remove();
+            });
+        }
+
+        // 触发大屏辨析弹窗交互
+        function triggerQuiz(data, bubbleElement) {
+            currentBubbleData = data;
+            quizContext.innerText = data.context;
+            quizModal.style.display = 'block';
+            bubbleElement.remove(); // 点中后消除气泡
+        }
+
+        // 判断回答结果
+        function checkAnswer(isCorrectOption) {
+            if (isCorrectOption) {
+                // 回答正确反馈
+                score += 10;
+                scoreEl.innerText = score;
+                quizModal.style.display = 'none';
+                
+                // 弹出大屏金色提示
+                feedbackToast.style.display = 'block';
+                setTimeout(() => {
+                    feedbackToast.style.display = 'none';
+                }, 2000);
+            } else {
+                // 回答错误提示
+                alert("❌ 破译失败！请注意：百分数只表示两个量之间的倍比关系，后面是不能带单位名称的。再试一次吧！");
+            }
+        }
+
+        // 持续生成气泡雨（每2秒产生一个发光气泡）
+        setInterval(createBubble, 2000);
+    </script>
+</body>
+</html>

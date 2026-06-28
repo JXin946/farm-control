@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>第3课时：绿色风电官——计算追风奇迹</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+        }
+        body, html {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            font-family: 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+            color: #fff;
+        }
+        #app-container {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            z-index: 2;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 25px;
+        }
+        header {
+            background: rgba(255, 255, 255, 0.15);
+            padding: 15px 35px;
+            border-radius: 15px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.2);
+        }
+        header h1 {
+            font-size: 28px;
+            color: #fff;
+            text-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+        }
+        .status-panel {
+            font-size: 22px;
+            font-weight: bold;
+            background: #ffffff;
+            color: #11998e;
+            padding: 5px 20px;
+            border-radius: 20px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+        /* 核心舞台区分两栏：左侧数据资产与风车，右侧算式拼接 */
+        .workspace {
+            flex: 1;
+            margin: 20px 0;
+            display: flex;
+            gap: 25px;
+        }
+        /* 左栏：风电大基地数据中心 */
+        .data-center {
+            flex: 1;
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 20px;
+            padding: 25px;
+            border: 1px solid rgba(255,255,255,0.1);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            align-items: center;
+            position: relative;
+        }
+        .board-title {
+            font-size: 20px;
+            color: #ffcc00;
+            font-weight: bold;
+            align-self: flex-start;
+        }
+        /* 卡通虚拟风车动画效果 */
+        .windmill-area {
+            display: flex;
+            gap: 30px;
+            margin: 20px 0;
+        }
+        .windmill {
+            position: relative;
+            width: 80px;
+            height: 150px;
+        }
+        .pole {
+            position: absolute;
+            width: 6px;
+            height: 100px;
+            background: #fff;
+            bottom: 0;
+            left: 37px;
+            border-radius: 3px;
+        }
+        .vanes {
+            position: absolute;
+            width: 80px;
+            height: 80px;
+            top: 10px;
+            left: 0;
+            background: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><path d="M50,50 L50,10 A8,8 0 0,1 58,18 Z M50,50 L90,50 A8,8 0 0,1 82,58 Z M50,50 L50,90 A8,8 0 0,1 42,82 Z M50,50 L10,50 A8,8 0 0,1 18,42 Z" fill="white"/></svg>') no-center no-repeat;
+            animation: rotateVanes 3s linear infinite;
+        }
+        @keyframes rotateVanes {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .data-readout {
+            width: 100%;
+            background: rgba(255,255,255,0.1);
+            border-radius: 12px;
+            padding: 15px;
+            font-size: 18px;
+            line-height: 1.6;
+        }
+        .data-highlight {
+            color: #ffcc00;
+            font-weight: bold;
+            font-size: 22px;
+        }
+        /* 右栏：百分率算式组装区 */
+        .formula-zone {
+            flex: 1.2;
+            background: rgba(255, 255, 255, 0.9);
+            border-radius: 20px;
+            padding: 25px;
+            color: #333;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+        }
+        .question-text {
+            font-size: 20px;
+            font-weight: bold;
+            color: #11998e;
+            margin-bottom: 20px;
+        }
+        /* 拼图算式核心槽 */
+        .slots-row {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 15px;
+            margin: 40px 0;
+        }
+        .fraction-block {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+        }
+        .fraction-line {
+            width: 110px;
+            height: 3px;
+            background: #333;
+        }
+        .math-slot {
+            width: 110px;
+            height: 50px;
+            border: 2px dashed #11998e;
+            border-radius: 10px;
+            background: #f4f7f6;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 20px;
+            font-weight: bold;
+            color: #11998e;
+            transition: all 0.3s;
+        }
+        .math-slot.hovered {
+            background: rgba(17, 153, 142, 0.15);
+            border-color: #38ef7d;
+        }
+        .math-sign {
+            font-size: 26px;
+            font-weight: bold;
+            color: #555;
+        }
+        /* 数据方块集散库 */
+        .blocks-warehouse {
+            background: #f0f4f8;
+            border-radius: 15px;
+            padding: 15px;
+            min-height: 80px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 20px;
+            border: 1px solid #ddd;
+        }
+        .data-block {
+            padding: 10px 20px;
+            background: linear-gradient(135deg, #11998e 0%, #1f4037 100%);
+            color: #fff;
+            border-radius: 8px;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: grab;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.15);
+            touch-action: none;
+        }
+        .data-block:active { cursor: grabbing; }
+        .data-block.snapped {
+            background: #ffcc00 !important;
+            color: #333 !important;
+            box-shadow: none !important;
+            cursor: default;
+            transform: none !important;
+            position: static !important;
+        }
+        /* 结果显示可视化图表 */
+        #chart-result {
+            display: none;
+            text-align: center;
+            font-size: 22px;
+            color: #27ae60;
+            font-weight: bold;
+            animation: fadeIn 0.5s ease-in-out;
+        }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        footer {
+            text-align: center;
+            font-size: 18px;
+            color: #e0f7fa;
+            background: rgba(0,0,0,0.1);
+            padding: 12px;
+            border-radius: 12px;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="app-container">
+        <header>
+            <h1>💨 呼和数智农场大数据控制台 —— 绿色风电转化中心</h1>
+            <div class="status-panel">数据状态: <span id="data-status">等待数据读取</span></div>
+        </header>
+
+        <div class="workspace">
+            <div class="data-center">
+                <div class="board-title">🛰️ 乌兰察布风电基地实时调度监测</div>
+                
+                <div class="windmill-area">
+                    <div class="windmill"><div class="vanes"></div><div class="pole"></div></div>
+                    <div class="windmill"><div class="vanes" style="animation-duration: 2.2s;"></div><div class="pole"></div></div>
+                    <div class="windmill"><div class="vanes" style="animation-duration: 3.8s;"></div><div class="pole"></div></div>
+                </div>
+
+                <div class="data-readout">
+                    【今日监测简报】<br>
+                    今日该风电基地总发电量为 <span class="data-highlight">5000 万千瓦时</span>。通过清洁能源绿色并网，输送到我们呼和数智农场的电量为 <span class="data-highlight">250 万千瓦时</span>，其余进入国家电网统一调度。
+                </div>
+            </div>
+
+            <div class="formula-zone">
+                <div class="question-text">小管家任务：请问农场今日用电量占该风电基地总发电量的百分之几？请通过拖拽下方的数据积木建立百分率模型。</div>
+                
+                <div class="slots-row">
+                    <div class="fraction-block">
+                        <div class="math-slot" id="slot-compare" data-type="compare">比较量</div>
+                        <div class="fraction-line"></div>
+                        <div class="math-slot" id="slot-standard" data-type="standard">单位“1”</div>
+                    </div>
+                    <div class="math-sign">×</div>
+                    <div class="math-slot" id="slot-multiplier" data-type="multiplier">转化系数</div>
+                    <div class="math-sign">=</div>
+                    <div class="math-slot" id="slot-rate" data-type="rate" style="border: 2px solid #ffcc00; background: #fffdf0;">百分率</div>
+                </div>
+
+                <div id="chart-result">
+                    📈 算式模型验证成功！计算结果：<span style="font-size: 28px; color: #ff3366;">5%</span><br>
+                    <span style="font-size: 16px; color: #666; font-weight: normal;">数据分析：清洁能源在农场的使用不仅实现了零碳排，更节约了高额的动力成本。</span>
+                </div>
+
+                <div class="blocks-warehouse" id="warehouse">
+                    <div class="data-block" data-val="250">250万</div>
+                    <div class="data-block" data-val="5000">5000万</div>
+                    <div class="data-block" data-val="100%">100%</div>
+                    <div class="data-block" data-val="5%">5%</div>
+                </div>
+            </div>
+        </div>
+
+        <footer>低门槛数字资产：教师可通过触控屏幕引导学生将左侧数据指标（250万、5000万）精准扔进对应的分子、分母格子中。</footer>
+    </div>
+
+    <script>
+        const warehouse = document.getElementById('warehouse');
+        const dataStatus = document.getElementById('data-status');
+        const chartResult = document.getElementById('chart-result');
+        
+        let activeBlock = null;
+        let startX, startY, initialLeft, initialTop;
+        let matchedCount = 0;
+
+        // 正确的量率对应映射表（核心算理数据）
+        const correctMapping = {
+            "slot-compare": "250",
+            "slot-standard": "5000",
+            "slot-multiplier": "100%",
+            "slot-rate": "5%"
+        };
+
+        function initGame() {
+            // 为所有可拖拽的数字数据积木绑定多端通用指针事件
+            const blocks = document.querySelectorAll('.data-block');
+            blocks.forEach(block => {
+                block.addEventListener('pointerdown', onPointerDown);
+            });
+        }
+
+        function onPointerDown(e) {
+            if (e.target.classList.contains('snapped')) return;
+            
+            activeBlock = e.target;
+            activeBlock.style.position = 'absolute';
+            activeBlock.style.zIndex = 1000;
+            
+            const rect = activeBlock.getBoundingClientRect();
+            initialLeft = rect.left;
+            initialTop = rect.top;
+            
+            startX = e.clientX;
+            startY = e.clientY;
+            
+            activeBlock.setPointerCapture(e.pointerId);
+            activeBlock.addEventListener('pointermove', onPointerMove);
+            activeBlock.addEventListener('pointerup', onPointerUp);
+        }
+
+        function onPointerMove(e) {
+            if (!activeBlock) return;
+            const dx = e.clientX - startX;
+            const dy = e.clientY - startY;
+            activeBlock.style.transform = `translate(${dx}px, ${dy}px)`;
+
+            // 实时检测重叠变色
+            checkSlotsHover(e.clientX, e.clientY);
+        }
+
+        function checkSlotsHover(cx, cy) {
+            const slots = document.querySelectorAll('.math-slot');
+            slots.forEach(slot => {
+                const rect = slot.getBoundingClientRect();
+                if (cx >= rect.left && cx <= rect.right && cy >= rect.top && cy <= rect.bottom) {
+                    slot.classList.add('hovered');
+                } else {
+                    slot.classList.remove('hovered');
+                }
+            });
+        }
+
+        function onPointerUp(e) {
+            if (!activeBlock) return;
+            
+            activeBlock.removeEventListener('pointermove', onPointerMove);
+            activeBlock.removeEventListener('pointerup', onPointerUp);
+            
+            const cx = e.clientX;
+            const cy = e.clientY;
+            let isSnapped = false;
+
+            const slots = document.querySelectorAll('.math-slot');
+            slots.forEach(slot => {
+                const rect = slot.getBoundingClientRect();
+                slot.classList.remove('hovered');
+
+                if (cx >= rect.left && cx <= rect.right && cy >= rect.top && cy <= rect.bottom) {
+                    // 比对量率模型的正确性
+                    if (correctMapping[slot.id] === activeBlock.dataset.val && !slot.hasChildNodes()) {
+                        slot.innerHTML = ''; // 清除原占位底字
+                        slot.appendChild(activeBlock);
+                        activeBlock.classList.add('snapped');
+                        
+                        matchedCount++;
+                        isSnapped = true;
+                    }
+                }
+            });
+
+            // 投递不准或放错槽，丝滑返回原物资库
+            if (!isSnapped) {
+                activeBlock.style.position = 'static';
+                activeBlock.style.transform = 'none';
+                activeBlock.style.zIndex = '10';
+            }
+
+            activeBlock = null;
+
+            // 当模型四大板块全部拼接正确，大屏幕执行数据可视化刷新
+            if (matchedCount === 4) {
+                dataStatus.innerText = "数据模型建立完毕";
+                dataStatus.style.background = "#27ae60";
+                dataStatus.style.color = "#fff";
+                chartResult.style.display = 'block';
+                warehouse.style.display = 'none';
+            }
+        }
+
+        window.onload = initGame;
+    </script>
+</body>
+</html>

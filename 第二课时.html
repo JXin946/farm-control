@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>第2课时：能量解码器——互化消消乐</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+        }
+        body, html {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            font-family: 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #0f2027 0%, #203a43 50%, #2c5364 100%);
+            color: #fff;
+        }
+        #farm-bg {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background-size: cover;
+            background-position: center;
+            opacity: 0.15;
+            z-index: 1;
+            filter: blur(3px);
+        }
+        #app-container {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            z-index: 2;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 25px;
+        }
+        header {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 15px 35px;
+            border-radius: 15px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.3);
+        }
+        header h1 {
+            font-size: 28px;
+            color: #00ffcc;
+            text-shadow: 0 0 10px rgba(0, 255, 204, 0.4);
+        }
+        .status-panel {
+            font-size: 22px;
+            font-weight: bold;
+            background: rgba(0, 255, 204, 0.2);
+            border: 1px solid #00ffcc;
+            color: #00ffcc;
+            padding: 5px 20px;
+            border-radius: 20px;
+        }
+        /* 数轴区域设计 */
+        .axis-container {
+            background: rgba(255, 255, 255, 0.03);
+            border-radius: 20px;
+            padding: 30px;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            margin: 20px 0;
+        }
+        .axis-title {
+            font-size: 22px;
+            color: #ffcc00;
+            text-align: center;
+            margin-bottom: 10px;
+        }
+        .number-line {
+            position: relative;
+            width: 85%;
+            height: 4px;
+            background: #fff;
+            margin: 100px auto 60px auto;
+            box-shadow: 0 0 10px rgba(255,255,255,0.5);
+        }
+        /* 数轴刻度与标签 */
+        .scale-mark {
+            position: absolute;
+            width: 2px;
+            height: 15px;
+            background: #fff;
+            top: -5px;
+        }
+        .scale-label {
+            position: absolute;
+            top: 25px;
+            transform: translateX(-50%);
+            font-size: 18px;
+            font-weight: bold;
+            color: #a0c4ff;
+        }
+        /* 磁吸目标落点区域 */
+        .drop-zone {
+            position: absolute;
+            width: 110px;
+            height: 60px;
+            border: 2px dashed rgba(0, 255, 204, 0.4);
+            border-radius: 10px;
+            top: -85px;
+            transform: translateX(-50%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            transition: all 0.3s;
+        }
+        .drop-zone.hovered {
+            background: rgba(0, 255, 204, 0.15);
+            border-color: #00ffcc;
+            box-shadow: 0 0 15px #00ffcc;
+        }
+        /* 能量卡片收集库区 */
+        .cards-warehouse {
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 20px;
+            padding: 25px;
+            min-height: 140px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 25px;
+            flex-wrap: wrap;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+        /* 能量指标卡片样式 */
+        .energy-card {
+            width: 100px;
+            height: 60px;
+            background: linear-gradient(135deg, #00c6ff 0%, #0072ff 100%);
+            border-radius: 12px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 22px;
+            font-weight: bold;
+            cursor: grab;
+            box-shadow: 0 6px 15px rgba(0, 114, 255, 0.4);
+            border: 2px solid #fff;
+            touch-action: none;
+        }
+        /* 成功置入后的无缝变形动效 */
+        .energy-card.snapped {
+            background: linear-gradient(135deg, #f12711 0%, #f5af19 100%) !important;
+            box-shadow: 0 0 20px #f5af19 !important;
+            cursor: default;
+            transform: none !important;
+            position: static !important;
+            animation: pulse 0.8s ease-in-out;
+        }
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.15); }
+            100% { transform: scale(1); }
+        }
+        /* 通关欢庆遮罩层 */
+        #victory-overlay {
+            display: none;
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.85);
+            z-index: 100;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+        #victory-overlay h2 {
+            font-size: 48px;
+            color: #ffcc00;
+            margin-bottom: 20px;
+            text-shadow: 0 0 20px rgba(255,204,0,0.6);
+        }
+        #victory-overlay p {
+            font-size: 24px;
+            margin-bottom: 30px;
+        }
+        .restart-btn {
+            background: #00ffcc;
+            color: #111;
+            padding: 15px 40px;
+            font-size: 22px;
+            font-weight: bold;
+            border: none;
+            border-radius: 30px;
+            cursor: pointer;
+            box-shadow: 0 0 15px #00ffcc;
+        }
+        footer {
+            text-align: center;
+            font-size: 18px;
+            color: #a0c4ff;
+            background: rgba(0,0,0,0.2);
+            padding: 12px;
+            border-radius: 12px;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="farm-bg" style="background-image: url('https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=1950&q=80');"></div>
+
+    <div id="app-container">
+        <header>
+            <h1>⚡ 农场中央电脑 —— 启动能量解码器</h1>
+            <div class="status-panel">成功匹配密码: <span id="match-count">0</span> / 3</div>
+        </header>
+
+        <div class="axis-container">
+            <div class="axis-title">任务：请将下方的各种格式能量卡片，拖拽吸附到数轴对应刻度的虚拟插槽中</div>
+            <div class="number-line" id="number-line">
+                </div>
+        </div>
+
+        <div class="cards-warehouse" id="warehouse">
+            </div>
+
+        <footer>大屏互动指南：支持大屏触控拖拽或鼠标点选拖拽。将卡片送入虚线框，见证无缝变形密码消消乐！</footer>
+    </div>
+
+    <div id="victory-overlay" id="victory-screen">
+        <h2>🎉 中央电脑系统成功启动！ 🎉</h2>
+        <p>小管家成功破译互化通关密语，数智灌溉系统能量对接完毕！</p>
+        <button class="restart-btn" onclick="resetGame()">重新加载数据库</button>
+    </div>
+
+    <script>
+        const numberLine = document.getElementById('number-line');
+        const warehouse = document.getElementById('warehouse');
+        const matchCountEl = document.getElementById('match-count');
+        const victoryOverlay = document.getElementById('victory-overlay');
+
+        // 定义关卡目标：包含其数轴比例位置、卡片显示的初始文本、正确答案文本
+        const targets = [
+            { percentage: 20, initText: "0.2", correctValue: 0.2, label: "20%" },
+            { percentage: 50, initText: "1/2", correctValue: 0.5, label: "50%" },
+            { percentage: 80, initText: "80%", correctValue: 0.8, label: "80%" }
+        ];
+
+        let matchedCount = 0;
+        let activeCard = null;
+        let startX, startY, initialLeft, initialTop;
+
+        // 初始化数智大屏界面
+        function initGame() {
+            numberLine.innerHTML = '';
+            warehouse.innerHTML = '';
+            matchedCount = 0;
+            matchCountEl.innerText = matchedCount;
+            victoryOverlay.style.display = 'none';
+
+            // 1. 动态生成数轴刻度和磁吸落点
+            targets.forEach((target, index) => {
+                // 生成数轴下方的基本刻度线和标签
+                const mark = document.createElement('div');
+                mark.classList.add('scale-mark');
+                mark.style.left = `${target.percentage}%`;
+                
+                const label = document.createElement('div');
+                label.classList.add('scale-label');
+                label.style.left = `${target.percentage}%`;
+                label.innerText = target.label;
+
+                // 生成数轴上方的虚线磁吸落点槽
+                const dropZone = document.createElement('div');
+                dropZone.classList.add('drop-zone');
+                dropZone.style.left = `${target.percentage}%`;
+                dropZone.dataset.index = index;
+                dropZone.dataset.value = target.correctValue;
+
+                numberLine.appendChild(mark);
+                numberLine.appendChild(label);
+                numberLine.appendChild(dropZone);
+            });
+
+            // 2. 动态生成洗牌后的混乱卡片
+            const shuffledTargets = [...targets].sort(() => Math.random() - 0.5);
+            shuffledTargets.forEach(target => {
+                const card = document.createElement('div');
+                card.classList.add('energy-card');
+                card.innerText = target.initText;
+                card.dataset.value = target.correctValue;
+                
+                // 绑定大屏多端通用的指针指针监听事件 (兼容鼠标与手指触控)
+                card.addEventListener('pointerdown', onPointerDown);
+                warehouse.appendChild(card);
+            });
+        }
+
+        // 处理大屏触控/拖拽起始逻辑
+        function onPointerDown(e) {
+            if (e.target.classList.contains('snapped')) return;
+            
+            activeCard = e.target;
+            activeCard.style.position = 'absolute';
+            activeCard.style.zIndex = 1000;
+            
+            // 计算大屏相对偏移
+            const rect = activeCard.getBoundingClientRect();
+            initialLeft = rect.left;
+            initialTop = rect.top;
+            
+            startX = e.clientX;
+            startY = e.clientY;
+            
+            activeCard.setPointerCapture(e.pointerId);
+            activeCard.addEventListener('pointermove', onPointerMove);
+            activeCard.addEventListener('pointerup', onPointerUp);
+        }
+
+        // 拖拽跟随移动
+        function onPointerMove(e) {
+            if (!activeCard) return;
+            const dx = e.clientX - startX;
+            const dy = e.clientY - startY;
+            activeCard.style.transform = `translate(${dx}px, ${dy}px)`;
+
+            // 实时高亮碰撞到的虚线插槽
+            checkZonesHover(e.clientX, e.clientY);
+        }
+
+        // 碰撞区域动态高亮处理
+        function checkZonesHover(cx, cy) {
+            const zones = document.querySelectorAll('.drop-zone');
+            zones.forEach(zone => {
+                const rect = zone.getBoundingClientRect();
+                if (cx >= rect.left && cx <= rect.right && cy >= rect.top && cy <= rect.bottom) {
+                    zone.classList.add('hovered');
+                } else {
+                    zone.classList.remove('hovered');
+                }
+            });
+        }
+
+        // 释放卡片与智能磁吸检测
+        function onPointerUp(e) {
+            if (!activeCard) return;
+            
+            activeCard.removeEventListener('pointermove', onPointerMove);
+            activeCard.removeEventListener('pointerup', onPointerUp);
+            
+            const cx = e.clientX;
+            const cy = e.clientY;
+            let isSnapped = false;
+
+            const zones = document.querySelectorAll('.drop-zone');
+            zones.forEach(zone => {
+                const rect = zone.getBoundingClientRect();
+                zone.classList.remove('hovered');
+
+                // 检查触点是否落在虚线框内
+                if (cx >= rect.left && cx <= rect.right && cy >= rect.top && cy <= rect.bottom) {
+                    // 判断数值转化后是否匹配 (核心算法算理校对)
+                    if (parseFloat(activeCard.dataset.value) === parseFloat(zone.dataset.value) && !zone.hasChildNodes()) {
+                        
+                        // 匹配成功：执行无缝吸附与无缝变形消消乐动效
+                        zone.appendChild(activeCard);
+                        activeCard.classList.add('snapped');
+                        
+                        // 产生无缝转化视觉：统一变换为中央电脑认可的绿色终极百分数表达形式
+                        const targetIndex = zone.dataset.index;
+                        activeCard.innerText = targets[targetIndex].label; 
+                        
+                        matchedCount++;
+                        matchCountEl.innerText = matchedCount;
+                        isSnapped = true;
+                    }
+                }
+            });
+
+            // 如果未投准或匹配失败，卡片平滑返回原库房区
+            if (!isSnapped) {
+                activeCard.style.position = 'static';
+                activeCard.style.transform = 'none';
+                activeCard.style.zIndex = '10';
+            }
+
+            activeCard = null;
+
+            // 检查全通关状态
+            if (matchedCount === targets.length) {
+                setTimeout(() => {
+                    victoryOverlay.style.display = 'flex';
+                }, 1000);
+            }
+        }
+
+        function resetGame() {
+            initGame();
+        }
+
+        // 首次运行加载
+        window.onload = initGame;
+    </script>
+</body>
+</html>

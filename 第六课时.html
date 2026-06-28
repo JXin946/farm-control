@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>第6课时：数智大实践——我是国家达标线制定官</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+        }
+        body, html {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            font-family: 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #f857a6 0%, #ff5858 100%);
+            color: #fff;
+        }
+        #app-container {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            z-index: 2;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 25px;
+        }
+        header {
+            background: rgba(0, 0, 0, 0.2);
+            padding: 15px 35px;
+            border-radius: 15px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.15);
+        }
+        header h1 {
+            font-size: 28px;
+            color: #fff;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        }
+        .medal-banner {
+            font-size: 20px;
+            font-weight: bold;
+            background: #ffcc00;
+            color: #d35400;
+            padding: 6px 20px;
+            border-radius: 20px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+        }
+        /* 主舞台区：左侧是大数据分布图表，右侧是控制决策台 */
+        .workspace {
+            flex: 1;
+            margin: 20px 0;
+            display: flex;
+            gap: 25px;
+        }
+        /* 左核心：职工运动会跳绳大数据分布图表区 */
+        .chart-panel {
+            flex: 1.4;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            padding: 25px;
+            color: #333;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+            position: relative;
+        }
+        .chart-title {
+            font-size: 20px;
+            font-weight: bold;
+            color: #ff5858;
+            margin-bottom: 10px;
+        }
+        /* 模拟柱状图图表容器 */
+        .bar-chart-container {
+            flex: 1;
+            display: flex;
+            align-items: flex-end;
+            justify-content: space-between;
+            padding: 30px 20px 10px 20px;
+            background: #fdfafb;
+            border-radius: 15px;
+            border: 1px solid #eee;
+            position: relative;
+            margin: 15px 0;
+        }
+        /* 动态跃动的决策达标红线 */
+        .cutoff-line {
+            position: absolute;
+            width: 100%;
+            height: 3px;
+            background: #ff0055;
+            left: 0;
+            z-index: 50;
+            box-shadow: 0 0 8px #ff0055;
+            transition: bottom 0.5s cubic-bezier(0.1, 0.8, 0.3, 1);
+            display: flex;
+            align-items: center;
+            justify-content: flex-start;
+        }
+        .cutoff-tag {
+            background: #ff0055;
+            color: #fff;
+            font-size: 14px;
+            font-weight: bold;
+            padding: 4px 10px;
+            border-radius: 0 10px 10px 0;
+            transform: translateY(-1px);
+            white-space: nowrap;
+            box-shadow: 2px 2px 5px rgba(0,0,0,0.2);
+        }
+        /* 柱状图单柱体 */
+        .chart-bar {
+            width: 18%;
+            background: linear-gradient(to top, #ff5858, #f857a6);
+            border-radius: 6px 6px 0 0;
+            position: relative;
+            display: flex;
+            justify-content: center;
+            transition: background 0.3s;
+        }
+        /* 达标状态柱体变色高亮 */
+        .chart-bar.passed {
+            background: linear-gradient(to top, #ffcc00, #ff9900) !important;
+        }
+        .bar-val {
+            position: absolute;
+            top: -25px;
+            font-size: 14px;
+            font-weight: bold;
+            color: #555;
+        }
+        .bar-label {
+            position: absolute;
+            bottom: -25px;
+            font-size: 12px;
+            font-weight: bold;
+            color: #777;
+            white-space: nowrap;
+        }
+
+        /* 右核心：数智大决策控制面板 */
+        .control-panel {
+            flex: 0.9;
+            background: rgba(0, 0, 0, 0.25);
+            border-radius: 20px;
+            padding: 25px;
+            border: 1px solid rgba(255,255,255,0.15);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+        .panel-subtitle {
+            font-size: 18px;
+            color: #ffcc00;
+            font-weight: bold;
+            margin-bottom: 20px;
+        }
+        /* 触控百分比控制拉杆 */
+        .slider-wrapper {
+            background: rgba(255,255,255,0.08);
+            padding: 20px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+        }
+        .slider-wrapper label {
+            display: block;
+            font-size: 18px;
+            color: #fff;
+            margin-bottom: 12px;
+        }
+        .control-slider {
+            width: 100%;
+            height: 8px;
+            border-radius: 4px;
+            outline: none;
+            background: #555;
+            -webkit-appearance: none;
+            cursor: pointer;
+        }
+        .control-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 26px;
+            height: 26px;
+            background: #ffcc00;
+            border-radius: 50%;
+            box-shadow: 0 0 10px #ffcc00;
+        }
+
+        /* 决策分析报告电子反馈框 */
+        .report-box {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255,255,255,0.2);
+            border-radius: 15px;
+            padding: 20px;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            line-height: 1.6;
+            font-size: 16px;
+        }
+        .report-highlight {
+            color: #ffcc00;
+            font-weight: bold;
+            font-size: 22px;
+        }
+
+        footer {
+            text-align: center;
+            font-size: 18px;
+            color: #ffe0e0;
+            background: rgba(0,0,0,0.1);
+            padding: 12px;
+            border-radius: 12px;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="app-container">
+        <header>
+            <h1>🏆 呼和数智农场大结营 —— 职工运动会达标线科学决策盘</h1>
+            <div class="medal-banner">🏅 终极授勋大实践 🏅</div>
+        </header>
+
+        <div class="workspace">
+            <div class="chart-panel">
+                <div class="chart-title">📊 50名备选职工1分钟跳绳成绩概率分布图</div>
+                <p style="font-size: 14px; color: #666;">对标新教材第95-96页实践：按成绩由高到低严格排序，图表代表各分数段人数分布。</p>
+                
+                <div class="bar-chart-container" id="chart-container">
+                    <div class="cutoff-line" id="cutoff-line">
+                        <div class="cutoff-tag" id="cutoff-tag">国家达标线：120次</div>
+                    </div>
+
+                    <div class="chart-bar" id="bar-1" data-count="5" data-min-score="90" style="height: 10%;">
+                        <div class="bar-val">5人</div><div class="bar-label">100次以下</div>
+                    </div>
+                    <div class="chart-bar" id="bar-2" data-count="10" data-min-score="110" style="height: 20%;">
+                        <div class="bar-val">100人</div><div class="bar-label">100~119次</div>
+                    </div>
+                    <div class="chart-bar" id="bar-3" data-count="20" data-min-score="120" style="height: 40%;">
+                        <div class="bar-val">20人</div><div class="bar-label">120~139次</div>
+                    </div>
+                    <div class="chart-bar" id="bar-4" data-count="10" data-min-score="140" style="height: 20%;">
+                        <div class="bar-val">100人</div><div class="bar-label">140~149次</div>
+                    </div>
+                    <div class="chart-bar" id="bar-5" data-count="5" data-min-score="150" style="height: 10%;">
+                        <div class="bar-val">5人</div><div class="bar-label">150次以上</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="control-panel">
+                <div class="panel-subtitle">⚙️ 决策控制台：请小管家调整期望的达标率</div>
+                
+                <div class="slider-wrapper">
+                    <label id="label-target-rate">期望员工达标率: 70 %</label>
+                    <input type="range" min="10" max="90" value="70" step="10" class="control-slider" id="rate-slider" oninput="calculateStandard(this.value)">
+                </div>
+
+                <div class="report-box" id="report-box">
+                    <strong>📋 智能数智决策报告：</strong><br>
+                    当设定全员期望达标率为 <span class="report-highlight" id="rep-rate">70%</span> 时：<br>
+                    达标总人数要求达到 <span class="report-highlight" id="rep-people">35人</span>。<br>
+                    <hr style="border:none; border-top:1px dashed rgba(255,255,255,0.2); margin:10px 0;">
+                    <strong>📢 最终决策：</strong><br>
+                    农场职工运动会1分钟跳绳达标线应科学定为 <span class="report-highlight" style="color:#ffcc00;" id="rep-score">120次</span>！此时成绩在120次以上的员工将成功达标获得荣誉。
+                </div>
+            </div>
+        </div>
+
+        <footer>大屏大交互：通过调节右侧拉杆，大屏幕上的“国家达标线”会自动上下跃动，对应的柱状图执行金色高亮高连震荡，直观展现数据意识。</footer>
+    </div>
+
+    <script>
+        const cutoffLine = document.getElementById('cutoff-line');
+        const cutoffTag = document.getElementById('cutoff-tag');
+        const labelTargetRate = document.getElementById('label-target-rate');
+        
+        const repRate = document.getElementById('rep-rate');
+        const repPeople = document.getElementById('rep-people');
+        const repScore = document.getElementById('rep-score');
+
+        // 严格遵循统计学算理建立的“达标率-人数-达标分数线-数轴图表高度”映射数据库
+        // 总人数 50 人。
+        const decisionDatabase = {
+            "10": { people: 5,  score: 150, bottomPct: 85, passedBars: [5] },
+            "25": { people: 15, score: 140, bottomPct: 65, passedBars: [4, 5] },
+            "30": { people: 15, score: 140, bottomPct: 65, passedBars: [4, 5] },
+            "40": { people: 20, score: 130, bottomPct: 45, passedBars: [3, 4, 5] },
+            "50": { people: 25, score: 125, bottomPct: 35, passedBars: [3, 4, 5] },
+            "60": { people: 30, score: 120, bottomPct: 25, passedBars: [3, 4, 5] },
+            "70": { people: 35, score: 120, bottomPct: 25, passedBars: [3, 4, 5] },
+            "80": { people: 40, score: 110, bottomPct: 15, passedBars: [2, 3, 4, 5] },
+            "90": { people: 45, score: 100, bottomPct: 5,  passedBars: [1, 2, 3, 4, 5] }
+        };
+
+        function calculateStandard(rate) {
+            // 1. 刷新右侧滑块上的文字提示
+            labelTargetRate.innerText = `期望员工达标率: ${rate} %`;
+
+            // 2. 提取严谨的算理数据库映射结果
+            const decision = decisionDatabase[rate] || decisionDatabase["70"];
+
+            // 3. 动态控制大屏幕左侧“达标红线”的垂直位置
+            cutoffLine.style.bottom = `${decision.bottomPct}%`;
+            cutoffTag.innerText = `团体达标线：${decision.score}次`;
+
+            // 4. 代数控制：实时刷新右侧大数据的电子决策报告
+            repRate.innerText = `${rate}%`;
+            repPeople.innerText = `${decision.people}人`;
+            repScore.innerText = `${decision.score}次`;
+
+            // 5. 联动视觉：动态渲染哪些柱状图区间属于“已成功达标”的金色高亮状态
+            const allBars = document.querySelectorAll('.chart-bar');
+            allBars.forEach((bar, index) => {
+                const barId = index + 1;
+                if (decision.passedBars.includes(barId)) {
+                    bar.classList.add('passed');
+                } else {
+                    bar.classList.remove('passed');
+                }
+            });
+        }
+
+        // 首次加载初始化，默认展示70%的黄金达标率
+        window.onload = function() {
+            calculateStandard(70);
+        };
+    </script>
+</body>
+</html>
